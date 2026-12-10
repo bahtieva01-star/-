@@ -1,4 +1,5 @@
 
+using backend.Dtos;
 using backend.Models;
 using backend.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -16,60 +17,92 @@ namespace backend.Controllers
             _service = service;
         }
 
-        // Получение всех заявок
-        [HttpGet]
-        public IActionResult GetAll()
+        private static DowntimeRequestResponse ToResponse(
+            DowntimeRequest request)
         {
-            return Ok(_service.GetAll());
+            return new DowntimeRequestResponse
+            {
+                Id = request.Id,
+                Number = request.Number,
+                Title = request.Title,
+                PumpId = request.PumpId,
+                Description = request.Description,
+                CreatedAt = request.CreatedAt,
+                Status = request.Status,
+                AssigneeUserId = request.AssigneeId
+            };
         }
 
-        // Получение заявки по ID
+        [HttpGet]
+        public ActionResult<List<DowntimeRequestResponse>> GetAll()
+        {
+            var requests = _service.GetAll()
+                .Select(ToResponse)
+                .ToList();
+
+            return Ok(requests);
+        }
+
         [HttpGet("{id}")]
-        public IActionResult GetById(int id)
+        public ActionResult<DowntimeRequestResponse> GetById(int id)
         {
             var request = _service.GetById(id);
 
             if (request == null)
-                return NotFound();
+                return NotFound(new { message = "Заявка не найдена." });
 
-            return Ok(request);
+            return Ok(ToResponse(request));
         }
 
-        // Создание новой заявки
         [HttpPost]
-        public IActionResult Create(DowntimeRequest request)
+        public ActionResult<DowntimeRequestResponse> Create(
+            [FromBody] CreateDowntimeRequest request)
         {
-            var createdRequest = _service.Create(request);
+            var created = _service.Create(request);
+            var response = ToResponse(created);
 
             return CreatedAtAction(
                 nameof(GetById),
-                new { id = createdRequest.Id },
-                createdRequest
-            );
+                new { id = created.Id },
+                response);
         }
 
-                // Назначение исполнителя
         [HttpPatch("{id}/assignee")]
-        public IActionResult Assign(int id, [FromBody] int assigneeId)
+        public ActionResult<DowntimeRequestResponse> Assign(
+            int id,
+            [FromBody] AssignDowntimeRequest request)
         {
-            var request = _service.Assign(id, assigneeId);
+            var updated = _service.Assign(id, request.AssigneeUserId);
 
-            if (request == null)
-                return NotFound();
+            if (updated == null)
+                return NotFound(new { message = "Заявка не найдена." });
 
-            return Ok(request);
+            return Ok(ToResponse(updated));
         }
 
-        // Изменение статуса
         [HttpPatch("{id}/status")]
-        public IActionResult UpdateStatus(int id, [FromBody] string status)
+        public ActionResult<DowntimeRequestResponse> UpdateStatus(
+            int id,
+            [FromBody] UpdateDowntimeStatusRequest request)
         {
-            var request = _service.UpdateStatus(id, status);
+            var updated = _service.UpdateStatus(
+                id,
+                request.Status,
+                out string? error);
 
-            if (request == null)
-                return NotFound();
+            if (updated == null)
+                return NotFound(new { message = "Заявка не найдена." });
 
-            return Ok(request);
+            if (error == "InvalidStatus")
+                return BadRequest(new { message = "Недопустимый статус заявки." });
+
+            if (error == "Conflict")
+                return Conflict(new
+                {
+                    message = "Нельзя перевести заявку в работу без назначения исполнителя."
+                });
+
+            return Ok(ToResponse(updated));
         }
     }
 }

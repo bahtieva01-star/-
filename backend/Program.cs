@@ -1,3 +1,4 @@
+using backend.Middleware;
 using backend.Services;
 var builder = WebApplication.CreateBuilder(args);
 
@@ -8,6 +9,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 // Swagger включён в режиме разработки
 if (app.Environment.IsDevelopment())

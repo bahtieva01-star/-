@@ -1,0 +1,151 @@
+
+{
+  "info": {
+    "name": "КГЭУ РИС — заявки на устранение простоев насосов",
+    "description": "Коллекция запросов для лабораторной работы 8. API системы учета заявок на устранение простоев насосного оборудования.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "requestId",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Создание заявки — 201",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Насос участка Б не запускается\",\n  \"pumpId\": 2,\n  \"description\": \"После грозы насос гудит и останавливается через минуту\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/downtime-requests",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "downtime-requests"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Статус ответа 201', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "if (pm.response.code === 201) {",
+              "    const data = pm.response.json();",
+              "    pm.collectionVariables.set('requestId', data.id);",
+              "    pm.test('Сервер присвоил номер и статус New', function () {",
+              "        pm.expect(data.number).to.exist;",
+              "        pm.expect(data.status).to.eql('New');",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Создание заявки с коротким названием — 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Нас\",\n  \"pumpId\": 2,\n  \"description\": \"Насос не запускается после включения\"\n}"
+        },
+        "url": "{{baseUrl}}/api/downtime-requests"
+      }
+    },
+    {
+      "name": "3. Получение несуществующей заявки — 404",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/downtime-requests/999999"
+      }
+    },
+    {
+      "name": "4. Получение списка заявок — 200",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/downtime-requests"
+      }
+    },
+    {
+      "name": "5. Получение заявки по ID — 200",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/downtime-requests/{{requestId}}"
+      }
+    },
+    {
+      "name": "6. Изменение статуса без исполнителя — 409",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"InProgress\"\n}"
+        },
+        "url": "{{baseUrl}}/api/downtime-requests/{{requestId}}/status"
+      }
+    },
+    {
+      "name": "7. Назначение исполнителя — 200",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"assigneeUserId\": 5\n}"
+        },
+        "url": "{{baseUrl}}/api/downtime-requests/{{requestId}}/assignee"
+      }
+    },
+    {
+      "name": "8. Изменение статуса после назначения — 200",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"InProgress\"\n}"
+        },
+        "url": "{{baseUrl}}/api/downtime-requests/{{requestId}}/status"
+      }
+    }
+  ]
+}
