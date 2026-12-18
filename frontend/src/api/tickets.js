@@ -1,9 +1,9 @@
+
 import { mockGetTickets, mockCreateTicket } from './mockTickets.js'
+import { apiRequest } from '../services/api.js'
 
-// true — используем mock, false — отправляем настоящие HTTP-запросы
-const USE_MOCK = true
-
-const baseUrl = import.meta.env.VITE_API_BASE_URL
+// false — используем настоящий ASP.NET Core API
+const USE_MOCK = false
 
 export async function getTickets() {
   if (USE_MOCK) {
@@ -16,13 +16,7 @@ export async function getTickets() {
     return result.data
   }
 
-  const response = await fetch(`${baseUrl}/api/downtime-requests`)
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`)
-  }
-
-  return await response.json()
+  return apiRequest('/api/downtime-requests')
 }
 
 export async function createTicket(body) {
@@ -40,19 +34,8 @@ export async function createTicket(body) {
     return result.data
   }
 
-  const response = await fetch(`${baseUrl}/api/downtime-requests`, {
+  return apiRequest('/api/downtime-requests', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
     body: JSON.stringify(body),
   })
-
-  if (!response.ok) {
-    const error = new Error(`HTTP ${response.status}`)
-    error.status = response.status
-    throw error
-  }
-
-  return await response.json()
 }

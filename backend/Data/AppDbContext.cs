@@ -57,6 +57,16 @@ namespace backend.Data
                     .HasColumnName("role")
                     .HasMaxLength(50)
                     .IsRequired();
+
+                entity.Property(u => u.Username)
+                    .HasColumnName("username")
+                    .HasMaxLength(50);
+
+                entity.Property(u => u.PasswordHash)
+                    .HasColumnName("password_hash");
+
+                entity.HasIndex(u => u.Username)
+                    .IsUnique();
             });
 
             modelBuilder.Entity<DowntimeRequest>(entity =>

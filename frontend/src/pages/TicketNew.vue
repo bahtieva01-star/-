@@ -1,10 +1,15 @@
+
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { items } from '../ticketsStore.js'
 import { createTicket as sendTicket } from '../api/tickets.js'
+import { getCurrentUser } from '../services/authService.js'
 
 const router = useRouter()
+
+const currentUser = getCurrentUser()
+const isDispatcher = computed(() => currentUser.role === 'Диспетчер')
 
 const title = ref('')
 const pumpId = ref(1)
@@ -14,6 +19,11 @@ const isSubmitting = ref(false)
 const serverError = ref('')
 
 async function createTicket() {
+  if (!isDispatcher.value) {
+    serverError.value = 'Создавать заявки может только диспетчер.'
+    return
+  }
+
   if (isSubmitting.value) return
 
   errors.value = {}
@@ -31,10 +41,7 @@ async function createTicket() {
     errors.value.pumpId = 'Укажи целый номер насоса больше нуля.'
   }
 
-  if (
-    cleanDescription.length < 10 ||
-    cleanDescription.length > 500
-  ) {
+  if (cleanDescription.length < 10 || cleanDescription.length > 500) {
     errors.value.description =
       'Описание должно содержать от 10 до 500 символов.'
   }
@@ -49,7 +56,6 @@ async function createTicket() {
       pumpId: numericPumpId,
       description: cleanDescription,
     })
-
 
     const existingIndex = items.value.findIndex(
       (item) => item.id === newTicket.id,
@@ -71,12 +77,13 @@ async function createTicket() {
     if (error.status === 400) {
       serverError.value =
         error.message || 'Проверь правильность заполнения полей.'
-    } else if (error.status === 500) {
-      serverError.value =
-        'Ошибка сервера. Попробуй отправить заявку позже.'
+    } else if (error.status === 401) {
+      serverError.value = 'Необходимо войти в систему.'
+    } else if (error.status === 403) {
+      serverError.value = 'У тебя нет прав для создания заявок.'
     } else {
       serverError.value =
-        'Не удалось отправить заявку. Проверь соединение и попробуй снова.'
+        error.message || 'Не удалось отправить заявку. Попробуй позже.'
     }
   } finally {
     isSubmitting.value = false
@@ -87,50 +94,56 @@ async function createTicket() {
 <template>
   <main class="page">
     <h1>Создание заявки</h1>
-    <p>Укажи данные о проблеме с насосным оборудованием.</p>
 
-    <form @submit.prevent="createTicket">
-      <label for="title">Название проблемы</label>
-      <input
-        id="title"
-        v-model="title"
-        type="text"
-        maxlength="100"
-        placeholder="Например, насос не запускается"
-      />
-      <p v-if="errors.title" class="error">{{ errors.title }}</p>
+    <template v-if="isDispatcher">
+      <p>Укажи данные о проблеме с насосным оборудованием.</p>
 
-      <label for="pumpId">Номер насоса</label>
-      <input
-        id="pumpId"
-        v-model.number="pumpId"
-        type="number"
-        min="1"
-        step="1"
-      />
-      <p v-if="errors.pumpId" class="error">{{ errors.pumpId }}</p>
+      <form @submit.prevent="createTicket">
+        <label for="title">Название проблемы</label>
+        <input
+          id="title"
+          v-model="title"
+          type="text"
+          maxlength="80"
+          placeholder="Например, насос не запускается"
+        />
+        <p v-if="errors.title" class="error">{{ errors.title }}</p>
 
-      <label for="description">Описание</label>
-      <textarea
-        id="description"
-        v-model="description"
-        maxlength="500"
-        placeholder="Опиши проблему подробнее"
-        rows="4"
-      />
-      <p v-if="errors.description" class="error">
-        {{ errors.description }}
-      </p>
+        <label for="pumpId">Номер насоса</label>
+        <input
+          id="pumpId"
+          v-model.number="pumpId"
+          type="number"
+          min="1"
+          step="1"
+        />
+        <p v-if="errors.pumpId" class="error">{{ errors.pumpId }}</p>
 
-      <p v-if="serverError" class="error server-error" role="alert">
-        {{ serverError }}
-      </p>
+        <label for="description">Описание</label>
+        <textarea
+          id="description"
+          v-model="description"
+          maxlength="500"
+          placeholder="Опиши проблему подробнее"
+          rows="4"
+        />
+        <p v-if="errors.description" class="error">
+          {{ errors.description }}
+        </p>
 
-      
-      <button type="submit" :disabled="isSubmitting">
-        {{ isSubmitting ? 'Отправка...' : 'Создать заявку' }}
-      </button>
-    </form>
+        <p v-if="serverError" class="error server-error" role="alert">
+          {{ serverError }}
+        </p>
+
+        <button type="submit" :disabled="isSubmitting">
+          {{ isSubmitting ? 'Отправка...' : 'Создать заявку' }}
+        </button>
+      </form>
+    </template>
+
+    <p v-else class="error server-error">
+      Создавать заявки может только диспетчер.
+    </p>
   </main>
 </template>
 

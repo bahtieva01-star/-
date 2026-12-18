@@ -22,6 +22,7 @@ const statusNames = {
         <tr>
           <th>Номер</th>
           <th>Название</th>
+          <th>Описание</th>
           <th>Насос</th>
           <th>Статус</th>
           <th>Дата создания</th>
@@ -32,6 +33,7 @@ const statusNames = {
         <tr v-for="item in items" :key="item.id">
           <td>{{ item.number }}</td>
           <td>{{ item.title }}</td>
+          <td class="description">{{ item.description }}</td>
           <td>№ {{ item.pumpId }}</td>
           <td>
             <span class="status">
@@ -42,7 +44,7 @@ const statusNames = {
         </tr>
 
         <tr v-if="items.length === 0">
-          <td colspan="5" class="empty">
+          <td colspan="6" class="empty">
             Заявок пока нет
           </td>
         </tr>
@@ -73,6 +75,11 @@ td {
 th {
   background: #eef3f8;
   color: #183153;
+}
+
+.description {
+  max-width: 320px;
+  overflow-wrap: anywhere;
 }
 
 .status {

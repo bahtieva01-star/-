@@ -1,13 +1,16 @@
 
+using System.Security.Claims;
 using backend.Dtos;
 using backend.Models;
 using backend.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace backend.Controllers
 {
     [ApiController]
     [Route("api/downtime-requests")]
+    [Authorize]
     public class DowntimeRequestsController : ControllerBase
     {
         private readonly DowntimeRequestService _service;
@@ -33,6 +36,7 @@ namespace backend.Controllers
             };
         }
 
+        // Получение списка заявок — доступно вошедшим пользователям
         [HttpGet]
         public async Task<ActionResult<List<DowntimeRequestResponse>>> GetAll()
         {
@@ -41,6 +45,7 @@ namespace backend.Controllers
             return Ok(requests.Select(ToResponse).ToList());
         }
 
+        // Получение заявки по ID — доступно вошедшим пользователям
         [HttpGet("{id}")]
         public async Task<ActionResult<DowntimeRequestResponse>> GetById(int id)
         {
@@ -52,7 +57,9 @@ namespace backend.Controllers
             return Ok(ToResponse(request));
         }
 
+        // Создание заявки — только диспетчер
         [HttpPost]
+        [Authorize(Roles = "Диспетчер")]
         public async Task<ActionResult<DowntimeRequestResponse>> Create(
             [FromBody] CreateDowntimeRequest request)
         {
@@ -65,7 +72,9 @@ namespace backend.Controllers
                 response);
         }
 
+        // Назначение исполнителя — только диспетчер
         [HttpPatch("{id}/assignee")]
+        [Authorize(Roles = "Диспетчер")]
         public async Task<ActionResult<DowntimeRequestResponse>> Assign(
             int id,
             [FromBody] AssignDowntimeRequest request)
@@ -80,11 +89,28 @@ namespace backend.Controllers
             return Ok(ToResponse(updated));
         }
 
+        // Изменение статуса — только назначенный механик
         [HttpPatch("{id}/status")]
+        [Authorize(Roles = "Механик")]
         public async Task<ActionResult<DowntimeRequestResponse>> UpdateStatus(
             int id,
             [FromBody] UpdateDowntimeStatusRequest request)
         {
+            var userIdClaim = User.FindFirstValue(
+                ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(userIdClaim, out var currentUserId))
+                return Unauthorized();
+
+            var existingRequest = await _service.GetByIdAsync(id);
+
+            if (existingRequest == null)
+                return NotFound(new { message = "Заявка не найдена." });
+
+            // Механик может менять статус только своей заявки
+            if (existingRequest.AssigneeUserId != currentUserId)
+                return Forbid();
+
             var result = await _service.UpdateStatusAsync(
                 id,
                 request.Status);

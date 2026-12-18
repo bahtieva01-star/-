@@ -1,19 +1,35 @@
 
 <script setup>
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { login as loginUser } from '../services/authService'
+
+const router = useRouter()
 
 const username = ref('')
 const password = ref('')
+const errorMessage = ref('')
+const loading = ref(false)
 
-function login() {
-  alert(`Демонстрационная форма входа. Пользователь: ${username.value}`)
+async function login() {
+  errorMessage.value = ''
+  loading.value = true
+
+  try {
+    await loginUser(username.value, password.value)
+    await router.push('/')
+  } catch (error) {
+    errorMessage.value = error.message || 'Не удалось войти в систему'
+  } finally {
+    loading.value = false
+  }
 }
 </script>
 
 <template>
   <main class="page">
     <h1>Вход в систему</h1>
-    <p>Введи данные пользователя для демонстрации интерфейса.</p>
+    <p>Введи логин и пароль для доступа к системе учёта заявок.</p>
 
     <form @submit.prevent="login">
       <label for="username">Логин</label>
@@ -22,6 +38,7 @@ function login() {
         v-model="username"
         type="text"
         placeholder="Введи логин"
+        autocomplete="username"
         required
       />
 
@@ -31,10 +48,17 @@ function login() {
         v-model="password"
         type="password"
         placeholder="Введи пароль"
+        autocomplete="current-password"
         required
       />
 
-      <button type="submit">Войти</button>
+      <p v-if="errorMessage" class="error">
+        {{ errorMessage }}
+      </p>
+
+      <button type="submit" :disabled="loading">
+        {{ loading ? 'Вход...' : 'Войти' }}
+      </button>
     </form>
   </main>
 </template>
@@ -82,5 +106,14 @@ button {
   color: white;
   font: inherit;
   cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.error {
+  color: #c62828;
 }
 </style>
