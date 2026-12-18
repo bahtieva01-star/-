@@ -1,67 +1,80 @@
 
+using backend.Data;
 using backend.Dtos;
 using backend.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace backend.Services
 {
     public class DowntimeRequestService
     {
-        private readonly List<DowntimeRequest> _requests = new();
-        private int _nextId = 1;
+        private readonly AppDbContext _context;
 
-        public List<DowntimeRequest> GetAll()
+        public DowntimeRequestService(AppDbContext context)
         {
-            return _requests;
+            _context = context;
         }
 
-        public DowntimeRequest? GetById(int id)
+        public async Task<List<DowntimeRequest>> GetAllAsync()
         {
-            return _requests.FirstOrDefault(r => r.Id == id);
+            return await _context.DowntimeRequests
+                .OrderByDescending(r => r.CreatedAt)
+                .ToListAsync();
         }
 
-        public DowntimeRequest Create(CreateDowntimeRequest request)
+        public async Task<DowntimeRequest?> GetByIdAsync(int id)
         {
+            return await _context.DowntimeRequests
+                .FirstOrDefaultAsync(r => r.Id == id);
+        }
+
+        public async Task<DowntimeRequest> CreateAsync(
+            CreateDowntimeRequest request)
+        {
+            var nextId = (await _context.DowntimeRequests
+                .MaxAsync(r => (int?)r.Id) ?? 0) + 1;
+
             var newRequest = new DowntimeRequest
             {
-                Id = _nextId,
-                Number = $"З-{_nextId:D4}",
+                Number = $"З-{nextId:D4}",
                 Title = request.Title,
                 PumpId = request.PumpId,
                 Description = request.Description,
                 CreatedAt = DateTime.UtcNow,
                 Status = "New",
-                AssigneeId = null
+                CreatedByUserId = 1,
+                AssigneeUserId = null
             };
 
-            _requests.Add(newRequest);
-            _nextId++;
+            _context.DowntimeRequests.Add(newRequest);
+            await _context.SaveChangesAsync();
 
             return newRequest;
         }
 
-        public DowntimeRequest? Assign(int id, int assigneeUserId)
+        public async Task<DowntimeRequest?> AssignAsync(
+            int id,
+            int assigneeUserId)
         {
-            var request = GetById(id);
+            var request = await GetByIdAsync(id);
 
             if (request == null)
                 return null;
 
-            request.AssigneeId = assigneeUserId;
+            request.AssigneeUserId = assigneeUserId;
+
+            await _context.SaveChangesAsync();
 
             return request;
         }
 
-        public DowntimeRequest? UpdateStatus(
-            int id,
-            string status,
-            out string? error)
+        public async Task<(DowntimeRequest? Request, string? Error)>
+            UpdateStatusAsync(int id, string status)
         {
-            error = null;
-
-            var request = GetById(id);
+            var request = await GetByIdAsync(id);
 
             if (request == null)
-                return null;
+                return (null, null);
 
             string[] allowedStatuses =
             {
@@ -72,20 +85,19 @@ namespace backend.Services
             };
 
             if (!allowedStatuses.Contains(status))
-            {
-                error = "InvalidStatus";
-                return request;
-            }
+                return (request, "InvalidStatus");
 
-            if (status == "InProgress" && request.AssigneeId == null)
+            if (status == "InProgress" &&
+                request.AssigneeUserId == null)
             {
-                error = "Conflict";
-                return request;
+                return (request, "Conflict");
             }
 
             request.Status = status;
 
-            return request;
+            await _context.SaveChangesAsync();
+
+            return (request, null);
         }
     }
 }

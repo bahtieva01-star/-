@@ -24,7 +24,7 @@ CREATE TABLE downtime_requests (
     pump_id INTEGER NOT NULL REFERENCES pumps(id),
     status VARCHAR(20) NOT NULL
         CHECK (status IN ('New', 'InProgress', 'Closed', 'Cancelled')),
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     created_by_user_id INTEGER NOT NULL REFERENCES users(id),
     assignee_user_id INTEGER REFERENCES users(id)
 );

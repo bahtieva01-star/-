@@ -29,24 +29,22 @@ namespace backend.Controllers
                 Description = request.Description,
                 CreatedAt = request.CreatedAt,
                 Status = request.Status,
-                AssigneeUserId = request.AssigneeId
+                AssigneeUserId = request.AssigneeUserId
             };
         }
 
         [HttpGet]
-        public ActionResult<List<DowntimeRequestResponse>> GetAll()
+        public async Task<ActionResult<List<DowntimeRequestResponse>>> GetAll()
         {
-            var requests = _service.GetAll()
-                .Select(ToResponse)
-                .ToList();
+            var requests = await _service.GetAllAsync();
 
-            return Ok(requests);
+            return Ok(requests.Select(ToResponse).ToList());
         }
 
         [HttpGet("{id}")]
-        public ActionResult<DowntimeRequestResponse> GetById(int id)
+        public async Task<ActionResult<DowntimeRequestResponse>> GetById(int id)
         {
-            var request = _service.GetById(id);
+            var request = await _service.GetByIdAsync(id);
 
             if (request == null)
                 return NotFound(new { message = "Заявка не найдена." });
@@ -55,10 +53,10 @@ namespace backend.Controllers
         }
 
         [HttpPost]
-        public ActionResult<DowntimeRequestResponse> Create(
+        public async Task<ActionResult<DowntimeRequestResponse>> Create(
             [FromBody] CreateDowntimeRequest request)
         {
-            var created = _service.Create(request);
+            var created = await _service.CreateAsync(request);
             var response = ToResponse(created);
 
             return CreatedAtAction(
@@ -68,11 +66,13 @@ namespace backend.Controllers
         }
 
         [HttpPatch("{id}/assignee")]
-        public ActionResult<DowntimeRequestResponse> Assign(
+        public async Task<ActionResult<DowntimeRequestResponse>> Assign(
             int id,
             [FromBody] AssignDowntimeRequest request)
         {
-            var updated = _service.Assign(id, request.AssigneeUserId);
+            var updated = await _service.AssignAsync(
+                id,
+                request.AssigneeUserId);
 
             if (updated == null)
                 return NotFound(new { message = "Заявка не найдена." });
@@ -81,28 +81,30 @@ namespace backend.Controllers
         }
 
         [HttpPatch("{id}/status")]
-        public ActionResult<DowntimeRequestResponse> UpdateStatus(
+        public async Task<ActionResult<DowntimeRequestResponse>> UpdateStatus(
             int id,
             [FromBody] UpdateDowntimeStatusRequest request)
         {
-            var updated = _service.UpdateStatus(
+            var result = await _service.UpdateStatusAsync(
                 id,
-                request.Status,
-                out string? error);
+                request.Status);
 
-            if (updated == null)
+            if (result.Request == null)
                 return NotFound(new { message = "Заявка не найдена." });
 
-            if (error == "InvalidStatus")
-                return BadRequest(new { message = "Недопустимый статус заявки." });
+            if (result.Error == "InvalidStatus")
+                return BadRequest(new
+                {
+                    message = "Недопустимый статус заявки."
+                });
 
-            if (error == "Conflict")
+            if (result.Error == "Conflict")
                 return Conflict(new
                 {
                     message = "Нельзя перевести заявку в работу без назначения исполнителя."
                 });
 
-            return Ok(ToResponse(updated));
+            return Ok(ToResponse(result.Request));
         }
     }
 }
