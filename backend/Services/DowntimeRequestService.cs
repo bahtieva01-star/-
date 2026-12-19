@@ -29,25 +29,31 @@ namespace backend.Services
         }
 
         public async Task<DowntimeRequest> CreateAsync(
-            CreateDowntimeRequest request)
+            CreateDowntimeRequest request,
+            int createdByUserId)
         {
-            var nextId = (await _context.DowntimeRequests
-                .MaxAsync(r => (int?)r.Id) ?? 0) + 1;
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync();
 
             var newRequest = new DowntimeRequest
             {
-                Number = $"З-{nextId:D4}",
+                Number = $"TMP-{Guid.NewGuid():N}"[..16],
                 Title = request.Title,
                 PumpId = request.PumpId,
                 Description = request.Description,
                 CreatedAt = DateTime.UtcNow,
                 Status = "New",
-                CreatedByUserId = 1,
+                CreatedByUserId = createdByUserId,
                 AssigneeUserId = null
             };
 
             _context.DowntimeRequests.Add(newRequest);
             await _context.SaveChangesAsync();
+
+            newRequest.Number = $"З-{newRequest.Id:D4}";
+
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
 
             return newRequest;
         }

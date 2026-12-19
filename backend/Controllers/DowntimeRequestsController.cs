@@ -58,12 +58,22 @@ namespace backend.Controllers
         }
 
         // Создание заявки — только диспетчер
+        
         [HttpPost]
         [Authorize(Roles = "Диспетчер")]
         public async Task<ActionResult<DowntimeRequestResponse>> Create(
             [FromBody] CreateDowntimeRequest request)
         {
-            var created = await _service.CreateAsync(request);
+            var userIdClaim = User.FindFirstValue(
+                ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(userIdClaim, out var currentUserId))
+                return Unauthorized();
+
+            var created = await _service.CreateAsync(
+                request,
+                currentUserId);
+
             var response = ToResponse(created);
 
             return CreatedAtAction(
@@ -71,6 +81,7 @@ namespace backend.Controllers
                 new { id = created.Id },
                 response);
         }
+
 
         // Назначение исполнителя — только диспетчер
         [HttpPatch("{id}/assignee")]
