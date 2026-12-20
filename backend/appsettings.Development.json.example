@@ -1,0 +1,9 @@
+
+{
+  "ConnectionStrings": {
+    "Default": "Host=localhost;Port=5433;Database=course_pumps;Username=postgres;Password=YOUR_POSTGRES_PASSWORD"
+  },
+  "Jwt": {
+    "Key": "REPLACE_WITH_A_RANDOM_SECRET_AT_LEAST_32_CHARACTERS"
+  }
+}

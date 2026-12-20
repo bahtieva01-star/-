@@ -38,21 +38,23 @@ namespace backend.Migrations
                         .HasColumnName("full_name");
 
                     b.Property<string>("PasswordHash")
+                        .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("password_hash");
 
-                    b.Property<string>("Role")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)")
-                        .HasColumnName("role");
+                    b.Property<int>("RoleId")
+                        .HasColumnType("integer")
+                        .HasColumnName("role_id");
 
                     b.Property<string>("Username")
+                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("username");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("RoleId");
 
                     b.HasIndex("Username")
                         .IsUnique();
@@ -97,11 +99,9 @@ namespace backend.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("pump_id");
 
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("status");
+                    b.Property<int>("StatusId")
+                        .HasColumnType("integer")
+                        .HasColumnName("status_id");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -120,12 +120,9 @@ namespace backend.Migrations
 
                     b.HasIndex("PumpId");
 
-                    b.HasIndex("Status");
+                    b.HasIndex("StatusId");
 
-                    b.ToTable("downtime_requests", null, t =>
-                        {
-                            t.HasCheckConstraint("downtime_requests_status_check", "\"status\" IN ('New', 'InProgress', 'Closed', 'Cancelled')");
-                        });
+                    b.ToTable("downtime_requests", (string)null);
                 });
 
             modelBuilder.Entity("backend.Models.Pump", b =>
@@ -152,6 +149,63 @@ namespace backend.Migrations
                     b.ToTable("pumps", (string)null);
                 });
 
+            modelBuilder.Entity("backend.Models.RequestStatus", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("code");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("statuses", (string)null);
+                });
+
+            modelBuilder.Entity("backend.Models.Role", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("code");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("roles", (string)null);
+                });
+
+            modelBuilder.Entity("backend.Models.AppUser", b =>
+                {
+                    b.HasOne("backend.Models.Role", "Role")
+                        .WithMany("Users")
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Role");
+                });
+
             modelBuilder.Entity("backend.Models.DowntimeRequest", b =>
                 {
                     b.HasOne("backend.Models.AppUser", "AssigneeUser")
@@ -171,11 +225,19 @@ namespace backend.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("backend.Models.RequestStatus", "Status")
+                        .WithMany("Requests")
+                        .HasForeignKey("StatusId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("AssigneeUser");
 
                     b.Navigation("CreatedByUser");
 
                     b.Navigation("Pump");
+
+                    b.Navigation("Status");
                 });
 
             modelBuilder.Entity("backend.Models.AppUser", b =>
@@ -188,6 +250,16 @@ namespace backend.Migrations
             modelBuilder.Entity("backend.Models.Pump", b =>
                 {
                     b.Navigation("DowntimeRequests");
+                });
+
+            modelBuilder.Entity("backend.Models.RequestStatus", b =>
+                {
+                    b.Navigation("Requests");
+                });
+
+            modelBuilder.Entity("backend.Models.Role", b =>
+                {
+                    b.Navigation("Users");
                 });
 #pragma warning restore 612, 618
         }

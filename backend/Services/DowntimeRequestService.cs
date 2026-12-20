@@ -1,4 +1,3 @@
-
 using backend.Data;
 using backend.Dtos;
 using backend.Models;
@@ -18,6 +17,7 @@ namespace backend.Services
         public async Task<List<DowntimeRequest>> GetAllAsync()
         {
             return await _context.DowntimeRequests
+                .Include(r => r.Status)
                 .OrderByDescending(r => r.CreatedAt)
                 .ToListAsync();
         }
@@ -25,6 +25,7 @@ namespace backend.Services
         public async Task<DowntimeRequest?> GetByIdAsync(int id)
         {
             return await _context.DowntimeRequests
+                .Include(r => r.Status)
                 .FirstOrDefaultAsync(r => r.Id == id);
         }
 
@@ -35,6 +36,9 @@ namespace backend.Services
             await using var transaction =
                 await _context.Database.BeginTransactionAsync();
 
+            var newStatus = await _context.Statuses
+                .SingleAsync(s => s.Code == "New");
+
             var newRequest = new DowntimeRequest
             {
                 Number = $"TMP-{Guid.NewGuid():N}"[..16],
@@ -42,7 +46,8 @@ namespace backend.Services
                 PumpId = request.PumpId,
                 Description = request.Description,
                 CreatedAt = DateTime.UtcNow,
-                Status = "New",
+                StatusId = newStatus.Id,
+                Status = newStatus,
                 CreatedByUserId = createdByUserId,
                 AssigneeUserId = null
             };
@@ -99,7 +104,14 @@ namespace backend.Services
                 return (request, "Conflict");
             }
 
-            request.Status = status;
+            var targetStatus = await _context.Statuses
+                .SingleOrDefaultAsync(s => s.Code == status);
+
+            if (targetStatus == null)
+                return (request, "InvalidStatus");
+
+            request.StatusId = targetStatus.Id;
+            request.Status = targetStatus;
 
             await _context.SaveChangesAsync();
 

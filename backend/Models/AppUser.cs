@@ -7,11 +7,13 @@ namespace backend.Models
 
         public string FullName { get; set; } = string.Empty;
 
-        public string Role { get; set; } = string.Empty;
+        public int RoleId { get; set; }
 
-        public string? Username { get; set; }
+        public Role Role { get; set; } = null!;
 
-        public string? PasswordHash { get; set; }
+        public string Username { get; set; } = string.Empty;
+
+        public string PasswordHash { get; set; } = string.Empty;
 
         public ICollection<DowntimeRequest> CreatedRequests { get; set; }
             = new List<DowntimeRequest>();

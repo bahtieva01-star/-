@@ -14,7 +14,9 @@ namespace backend.Models
 
         public Pump Pump { get; set; } = null!;
 
-        public string Status { get; set; } = "New";
+        public int StatusId { get; set; }
+
+        public RequestStatus Status { get; set; } = null!;
 
         public DateTime CreatedAt { get; set; }
 

@@ -32,10 +32,12 @@ namespace backend.Auth
             var hasher = new PasswordHasher<backend.Models.AppUser>();
 
             var dispatcher = await context.Users
-                .SingleOrDefaultAsync(u => u.Role == "Диспетчер");
+                .Include(u => u.Role)
+                .SingleOrDefaultAsync(u => u.Role.Code == "Диспетчер");
 
             var mechanic = await context.Users
-                .SingleOrDefaultAsync(u => u.Role == "Механик");
+                .Include(u => u.Role)
+                .SingleOrDefaultAsync(u => u.Role.Code == "Механик");
 
             if (dispatcher == null || mechanic == null)
             {

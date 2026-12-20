@@ -33,6 +33,7 @@ namespace backend.Controllers
         public async Task<IActionResult> Login(LoginRequest request)
         {
             var user = await _context.Users
+                .Include(u => u.Role)
                 .FirstOrDefaultAsync(u => u.Username == request.Username);
 
             if (user == null ||
@@ -58,7 +59,7 @@ namespace backend.Controllers
             {
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
                 new Claim(ClaimTypes.Name, user.Username!),
-                new Claim(ClaimTypes.Role, user.Role)
+                new Claim(ClaimTypes.Role, user.Role.Code)
             };
 
             var key = new SymmetricSecurityKey(
@@ -77,7 +78,7 @@ namespace backend.Controllers
             {
                 token = new JwtSecurityTokenHandler().WriteToken(token),
                 username = user.Username,
-                role = user.Role
+                role = user.Role.Code
             });
         }
     }

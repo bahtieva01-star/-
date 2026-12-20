@@ -31,7 +31,7 @@ namespace backend.Controllers
                 PumpId = request.PumpId,
                 Description = request.Description,
                 CreatedAt = request.CreatedAt,
-                Status = request.Status,
+                Status = request.Status.Code,
                 AssigneeUserId = request.AssigneeUserId
             };
         }
