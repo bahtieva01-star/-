@@ -21,7 +21,7 @@ INSERT INTO pumps (id, name, description) VALUES
 (2, 'Насос участка Б', 'Резервный насос участка Б');
 
 -- 4. Пользователи
--- Вместо значений ниже вставить локально сформированные хеши.
+-- Поля входа: username (логин) и password_hash (хеш, не открытый пароль).
 INSERT INTO users
 (id, full_name, role_id, username, password_hash)
 VALUES

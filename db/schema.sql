@@ -31,7 +31,7 @@ CREATE TABLE pumps (
 CREATE TABLE users (
     id SERIAL PRIMARY KEY,
     full_name VARCHAR(150) NOT NULL,
-    role_id INTEGER NOT NULL REFERENCES roles(id),
+    role_id INTEGER NOT NULL REFERENCES roles(id) ON DELETE RESTRICT,
     username VARCHAR(50) NOT NULL UNIQUE,
     password_hash TEXT NOT NULL
 );
@@ -42,14 +42,17 @@ CREATE TABLE downtime_requests (
     number VARCHAR(20) NOT NULL UNIQUE,
     title VARCHAR(80) NOT NULL,
     description VARCHAR(500) NOT NULL,
-    pump_id INTEGER NOT NULL REFERENCES pumps(id),
-    status_id INTEGER NOT NULL REFERENCES statuses(id),
+    pump_id INTEGER NOT NULL REFERENCES pumps(id) ON DELETE RESTRICT,
+    status_id INTEGER NOT NULL REFERENCES statuses(id) ON DELETE RESTRICT,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    created_by_user_id INTEGER NOT NULL REFERENCES users(id),
-    assignee_user_id INTEGER REFERENCES users(id)
+    created_by_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+    assignee_user_id INTEGER REFERENCES users(id) ON DELETE RESTRICT
 );
 
--- Индексы для поиска и фильтрации заявок
+-- Индексы (как в миграциях EF)
+CREATE INDEX "IX_users_role_id"
+    ON users(role_id);
+
 CREATE INDEX downtime_requests_status_id_idx
     ON downtime_requests(status_id);
 
